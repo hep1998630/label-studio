@@ -146,6 +146,9 @@ def test_smart_click_and_smart_box(setup):
         'from_name': 'area',
         'value': {'x': 10, 'y': 10, 'width': 20, 'height': 40, 'rectanglelabels': ['Car']},
     }
+    # Asked without a click, as Label Studio does when a task is opened: nothing to store.
+    assert predict(client, 'seg', config, {'image': picture()}).json()['results'] == [[]]
+
     segmenter = engine.registry.get('seg')
     reply = predict(client, 'seg', config, {'image': picture()}, context={'result': [click]}).json()
     assert segmenter.asked.points == [(100, 50, True)]

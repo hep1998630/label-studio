@@ -52,8 +52,11 @@ class Engine:
 
     # Predictions
 
-    def predict(self, model: Model, task: dict, xml: str) -> dict:
+    def predict(self, model: Model, task: dict, xml: str) -> dict | list:
         """Prediction for a whole task."""
+        if model.capabilities == {'segment'}:
+            # Needs a click first. Label Studio asks anyway when a task is opened; an empty list stores nothing.
+            return []
         config = parse(xml)
         data = task.get('data') or task
         spatial, semantic = self.usable_controls(model, config)

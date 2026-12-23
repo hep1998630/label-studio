@@ -89,16 +89,26 @@ python3 lsai.py predict 12 grounding-dino
 12 is the number in the project's address. `predict` skips tasks this model has done, so it is safe to repeat after a
 failure or after adding data. To compare models, run it once per model: Label Studio keeps the predictions apart.
 In the interface you can do the same with **Settings > Model** (address: `http://ai-backend:9090/m/grounding-dino`, or
-`http://localhost:9090/m/...` in native mode) and, in the Data Manager, **Actions > Retrieve Predictions**.
+`http://localhost:9090/m/...` in native mode) and, in the Data Manager, **Actions > Retrieve Predictions**. In native mode
+that page reports "reserved network address" but saves the model all the same: reload to see it.
 
 ### Click to segment
 
-Connect `sam2` to a project whose labeling config has a smart tool; `new ... --model sam2` adds one. In a task, turn on
-**Auto-Annotation** at the bottom, choose a label under *Smart tools*, then click the object or draw a box around it.
-Clicking is slow the first time on an image and quick after that. Label Studio uses one interactive model per project.
+`new ... --model sam2` sets this up. In a task:
 
-A detector or VLM connected with `connect 12 grounding-dino --interactive` works from smart *boxes* instead: draw one
-around a group and it finds each instance inside.
+1. Turn on **Auto-Annotation** at the bottom.
+2. Pick a label in the row under *AI*.
+3. Press **M**, which selects the pink smart tool.
+4. Click the object. Its outline appears; accept it with the check mark.
+
+To click on top of an existing region, hold Ctrl (Cmd on a Mac); otherwise that region is selected. The first click on an
+image is slow, later ones are quick. Label Studio uses one interactive model per project.
+
+In a project you already have, `connect 12 sam2` needs a `<KeyPointLabels ... smart="true">` with the same labels in the
+labeling config. Do not add `smartOnly`: Label Studio then hides the tool.
+
+A detector or VLM connected with `connect 12 grounding-dino --interactive` works from *boxes* instead. In a boxes
+project, pick a label, press M and draw around a group: it finds each instance inside.
 
 ## Tell the model what you mean
 
@@ -164,7 +174,9 @@ one. To run changes you made to Label Studio itself: `docker build -t my-label-s
 ## Good to know
 
 - **Privacy.** Cloud models receive your images. Local ones do not send anything out, except to download weights.
-- **Cost.** Every prediction by a cloud model is a paid request. Start with `predict 12 claude --limit 20`.
+  Separately, Label Studio itself sends usage statistics and crash reports to its makers; `.env` shows how to stop that.
+- **Cost.** Every prediction by a cloud model is a paid request. Start with `predict 12 claude --limit 20`. Label Studio
+  also asks every connected model when you open a task that has no predictions yet.
 - **Speed.** Without a GPU, detectors take seconds per image. Large models and `sam3` need one.
 - **Confidence.** Detectors report a score, so you can sort tasks by *Prediction score*. VLMs have no reliable one, so none
   is shown.

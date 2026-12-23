@@ -22,6 +22,10 @@ services:
       LABEL_STUDIO_ML_TIMEOUT_SETUP: "30"
       LABEL_STUDIO_ML_TIMEOUT_PREDICT: ${AI_TIMEOUT:-900}
       LABEL_STUDIO_ML_TIMEOUT_DEFAULT: ${AI_TIMEOUT:-900}
+      # Passed on only if .env has them.
+      LABEL_STUDIO_COLLECT_ANALYTICS:
+      LABEL_STUDIO_SENTRY_DSN:
+      LABEL_STUDIO_FRONTEND_SENTRY_DSN:
     volumes:
       - label-studio-data:/label-studio/data
 

@@ -102,7 +102,8 @@ def missing_package(*names: str) -> str | None:
     missing = [name for name in names if importlib.util.find_spec(name) is None]
     if not missing:
         return None
+    profile = 'full' if 'ultralytics' in missing else 'local'
     return (
-        f'Python package(s) not installed: {", ".join(missing)}. Run "python lsai.py setup" again and pick '
-        'an install profile that includes local models.'
+        f'Not installed: {", ".join(missing)}. Run "python lsai.py setup --install {profile}", then '
+        '"python lsai.py up" again.'
     )

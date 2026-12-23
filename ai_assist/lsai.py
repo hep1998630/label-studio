@@ -371,7 +371,7 @@ def up_native(env):
     backend = prepare_environment('backend', groups, fingerprint)
 
     bind, port = env.get('BIND_ADDRESS') or '127.0.0.1', env.get('AI_BACKEND_PORT') or '9090'
-    common = {**os.environ, **{k: v for k, v in env.items() if v}, 'PYTHONUNBUFFERED': '1'}
+    common = {**os.environ, **{k: v for k, v in env.items() if v or k.endswith('SENTRY_DSN')}, 'PYTHONUNBUFFERED': '1'}
     jobs = {
         'ai-backend': (
             [str(backend), '-m', 'uvicorn', '--factory', 'ls_ai.server:build', '--host', bind, '--port', port],
@@ -525,14 +525,16 @@ def build_config(kind, labels, question='', smart=False):
     prompt = f' ai_prompt={quoteattr(question)}' if question else ''
     shapes = {'boxes': 'RectangleLabels', 'polygons': 'PolygonLabels', 'masks': 'BrushLabels'}
     if kind in shapes:
-        body += tag(f'{shapes[kind]} name="label"', labels, extra=prompt)
+        # Without its own smart variants, the first press of M selects the click tool.
+        tools = ' smart="false"' if smart else ''
+        body += tag(f'{shapes[kind]} name="label"', labels, extra=tools + prompt)
         if smart:
-            # Only inputs for the smart tools: the backend returns the shape in the control above.
-            only = ' smart="true" smartOnly="true" ai="off"'
-            body += '  <Header value="Smart tools: click, or draw a box"/>\n'
-            body += tag('KeyPointLabels name="click"', labels, extra=only)
-            if kind != 'boxes':
-                body += tag('RectangleLabels name="box"', labels, extra=only)
+            # Only the input for the smart tool: the backend returns the shape in the control above.
+            # Not smartOnly="true": Label Studio then leaves the tool out altogether. And no smart box next to it:
+            # after a label is picked, M always goes to the first smart tool.
+            how = 'AI: turn on Auto-Annotation below, pick a label here, press M, click the object'
+            body += f'  <Header size="5" value="{how}"/>\n'
+            body += tag('KeyPointLabels name="click"', labels, extra=' smart="true" ai="off"')
     elif kind == 'classes':
         body += tag('Choices name="class"', labels, 'Choice', f' choice="single" showInLine="true"{prompt}')
     elif kind == 'entities':

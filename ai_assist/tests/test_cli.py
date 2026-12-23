@@ -70,3 +70,11 @@ def test_connect_trusts_what_was_saved(monkeypatch, capsys, saves):
     else:
         with pytest.raises(lsai.Failure, match='403'):
             lsai.connect({'AI_MODE': 'native'}, studio, 1, 'claude', False, False)
+
+
+@pytest.mark.parametrize('kind', ['boxes', 'polygons', 'masks'])
+def test_click_tool_is_the_only_smart_tool(kind):
+    """After a label is picked, M selects the first smart tool; with smartOnly the editor shows none at all."""
+    xml = lsai.build_config(kind, ['cat'], smart=True)
+    assert xml.count('smart="true"') == 1 and '<KeyPointLabels name="click" toName="image" smart="true"' in xml
+    assert 'name="label" toName="image" smart="false"' in xml and 'smartOnly' not in xml
