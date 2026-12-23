@@ -1,0 +1,137 @@
+# The AI models you can use for annotation. Edit freely: changes apply on the next request, no restart needed.
+#
+#   python lsai.py models          list them, and what each still needs
+#   python lsai.py test NAME ...   try one on an image
+#
+# ${NAME} and ${NAME:-default} are read from .env. API keys belong in .env, never here.
+#
+# Common options
+#   threshold         minimum confidence of a detection (0-1); labels can override it with ai_threshold
+#   nms_iou           overlap above which two boxes with the same label count as one (default 0.6)
+#   concurrency       parallel requests to an API (default 4)
+#   box_format        how a vision-language model writes boxes. A wrong value misplaces every box:
+#                       norm1000     x1,y1,x2,y2 on a 0-1000 scale   Qwen3-VL and most recent open models
+#                       norm1000_yx  y1,x1,y2,x2 on a 0-1000 scale   Gemini
+#                       pixel        x1,y1,x2,y2 in pixels           Claude, Qwen2.5-VL
+#   structured        json_schema (default), json_object or none, depending on what the server supports
+#   params            extra fields sent with every request, such as {temperature: 0}
+
+# Model that turns boxes into outlines when a project uses PolygonLabels or BrushLabels.
+segmenter: sam2
+
+models:
+  # ---------------------------------------------------------------- Zero-shot detectors, on your machine
+  grounding-dino:
+    provider: hf-detector
+    model: ${GROUNDING_DINO_MODEL:-IDEA-Research/grounding-dino-tiny}  # better: IDEA-Research/grounding-dino-base
+    threshold: 0.3
+    description: Good default. Understands phrases such as "person with a red hat"
+
+  llmdet:
+    provider: hf-detector
+    model: ${LLMDET_MODEL:-iSEE-Laboratory/llmdet_tiny}  # better: iSEE-Laboratory/llmdet_large
+    threshold: 0.3
+    description: Newer relative of Grounding DINO, stronger on rare classes
+
+  owlv2:
+    provider: hf-detector
+    model: ${OWLV2_MODEL:-google/owlv2-base-patch16-ensemble}  # better: google/owlv2-large-patch14-ensemble
+    threshold: 0.2
+    description: Good with many classes at once
+
+  omdet-turbo:
+    provider: hf-detector
+    model: omlab/omdet-turbo-swin-tiny-hf
+    threshold: 0.3
+    description: Fast
+
+  sam3:
+    provider: sam3
+    model: facebook/sam3
+    threshold: 0.4
+    description: Finds and outlines objects by name. Needs HF_TOKEN, and a GPU to be practical
+
+  yoloe:
+    provider: yolo
+    model: yoloe-11s-seg.pt  # better: yoloe-11l-seg.pt
+    threshold: 0.25
+    description: Very fast, with outlines. Needs the "full" install (AGPL-3.0 license)
+
+  yolo-world:
+    provider: yolo
+    model: yolov8s-worldv2.pt
+    threshold: 0.1
+    description: Very fast. Needs the "full" install (AGPL-3.0 license)
+
+  # ---------------------------------------------------------------- Click-to-segment, on your machine
+  sam2:
+    provider: sam
+    model: ${SAM_MODEL:-facebook/sam2.1-hiera-tiny}  # better: facebook/sam2.1-hiera-large
+    description: Interactive. Click or draw a box, get the outline
+
+  # ---------------------------------------------------------------- Vision-language models, on your machine
+  ollama:
+    provider: openai
+    base_url: ${OLLAMA_BASE_URL:-http://localhost:11434/v1}
+    model: ${OLLAMA_MODEL:-qwen3-vl:4b}
+    box_format: norm1000
+    concurrency: 1
+    timeout: 900
+    description: Any vision model from ollama.com
+
+  local-server:
+    provider: openai
+    base_url: ${LOCAL_VLM_BASE_URL}  # vLLM http://host:8000/v1, LM Studio http://host:1234/v1, llama.cpp ...
+    model: ${LOCAL_VLM_MODEL:-Qwen/Qwen3-VL-8B-Instruct}
+    box_format: ${LOCAL_VLM_BOX_FORMAT:-norm1000}
+    timeout: 900
+    description: Any OpenAI-compatible server you run (vLLM, LM Studio, llama.cpp)
+
+  # ---------------------------------------------------------------- Vision-language models, in the cloud
+  claude:
+    provider: anthropic
+    model: ${CLAUDE_MODEL:-claude-opus-5-6}  # cheaper: claude-sonnet-5-6 or claude-haiku-5-5
+    effort: medium
+    fallbacks: default  # on a safety refusal, the API retries with another model
+    description: Anthropic
+
+  openai:
+    provider: openai
+    api_key_env: OPENAI_API_KEY
+    model: ${OPENAI_MODEL:-gpt-5.6-sol}  # cheaper: gpt-5.4-mini
+    box_format: norm1000
+    description: OpenAI. Best for classification and text; check its boxes before relying on them
+
+  gemini:
+    provider: openai
+    base_url: https://generativelanguage.googleapis.com/v1beta/openai/
+    api_key_env: GEMINI_API_KEY
+    model: ${GEMINI_MODEL:-gemini-3.8-flash}
+    box_format: norm1000_yx
+    description: Google. Trained to return boxes
+
+  openrouter:
+    provider: openai
+    base_url: https://openrouter.ai/api/v1
+    api_key_env: OPENROUTER_API_KEY
+    model: ${OPENROUTER_MODEL:-qwen/qwen3-vl-235b-a22b-instruct}
+    box_format: ${OPENROUTER_BOX_FORMAT:-norm1000}
+    description: One key for hundreds of hosted models. Set box_format to suit the model
+
+  # ---------------------------------------------------------------- Examples to copy
+  # Another cloud (Groq, Together, Mistral, Azure OpenAI v1, ...): anything OpenAI-compatible
+  # my-cloud:
+  #   provider: openai
+  #   base_url: https://api.example.com/v1
+  #   api_key_env: MY_CLOUD_API_KEY
+  #   model: some-vision-model
+  #
+  # Your own YOLO weights, put in ai_assist/weights/. Labels are matched to its classes by name.
+  # my-yolo:
+  #   provider: yolo
+  #   model: my-best.pt
+  #
+  # Your own code: see plugins/example_plugin.py
+  # my-model:
+  #   provider: python
+  #   class: example_plugin:RedObjects

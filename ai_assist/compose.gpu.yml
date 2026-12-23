@@ -1,0 +1,19 @@
+# Added by lsai.py when AI_GPU=1. Needs the NVIDIA Container Toolkit on Linux; Docker Desktop on Windows has it.
+x-gpu: &gpu
+  resources:
+    reservations:
+      devices:
+        - driver: nvidia
+          count: all
+          capabilities: [gpu]
+
+services:
+  ai-backend:
+    image: label-studio-ai-backend:${AI_INSTALL:-local}-gpu
+    build:
+      args:
+        # PyPI's Linux wheels include CUDA.
+        TORCH_INDEX: ${TORCH_INDEX:-https://pypi.org/simple}
+    deploy: *gpu
+  ollama:
+    deploy: *gpu

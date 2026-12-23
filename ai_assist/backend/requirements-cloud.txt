@@ -1,0 +1,10 @@
+# Server and API clients. Enough for cloud models and for local servers such as Ollama and vLLM.
+fastapi>=0.115,<1
+uvicorn>=0.30,<1
+httpx>=0.27,<1
+pillow>=10.4
+numpy>=1.26
+pyyaml>=6,<7
+defusedxml>=0.7.1,<1
+openai>=2,<4
+anthropic>=2,<3

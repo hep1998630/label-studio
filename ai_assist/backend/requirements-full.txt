@@ -1,0 +1,4 @@
+# Adds Ultralytics YOLO, which is licensed under AGPL-3.0.
+-r requirements-local.txt
+ultralytics>=8.4,<9
+clip @ https://github.com/ultralytics/CLIP/archive/refs/heads/main.zip

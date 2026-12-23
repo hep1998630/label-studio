@@ -1,0 +1,67 @@
+# Label Studio with AI models. Normally started by "python lsai.py up"; to do it by hand, once .env exists:
+#   docker compose -f ai_assist/compose.yml up -d --build
+name: label-studio-ai
+
+services:
+  label-studio:
+    image: ${LABEL_STUDIO_IMAGE:-heartexlabs/label-studio:1.23.2}
+    restart: unless-stopped
+    ports:
+      - "${BIND_ADDRESS:-127.0.0.1}:${LABEL_STUDIO_PORT:-8080}:8080"
+    environment:
+      LABEL_STUDIO_USERNAME: ${LABEL_STUDIO_USERNAME:?Run "python lsai.py setup" first}
+      LABEL_STUDIO_PASSWORD: ${LABEL_STUDIO_PASSWORD:?Run "python lsai.py setup" first}
+      LABEL_STUDIO_USER_TOKEN: ${LABEL_STUDIO_API_KEY:?Run "python lsai.py setup" first}
+      # Lets the AI backend download uploaded images with the token above. Off by default.
+      LABEL_STUDIO_ENABLE_LEGACY_API_TOKEN: "true"
+      # Label Studio refuses model servers on private addresses by default, and the backend is on one.
+      LABEL_STUDIO_ML_BLOCK_LOCAL_IP: "false"
+      # The defaults (1 to 100 seconds) are too short for loading weights or running on a CPU.
+      LABEL_STUDIO_ML_CONNECTION_TIMEOUT: "10"
+      LABEL_STUDIO_ML_TIMEOUT_HEALTH: "10"
+      LABEL_STUDIO_ML_TIMEOUT_SETUP: "30"
+      LABEL_STUDIO_ML_TIMEOUT_PREDICT: ${AI_TIMEOUT:-900}
+      LABEL_STUDIO_ML_TIMEOUT_DEFAULT: ${AI_TIMEOUT:-900}
+      # Passed on only if .env has them.
+      LABEL_STUDIO_COLLECT_ANALYTICS:
+      LABEL_STUDIO_SENTRY_DSN:
+      LABEL_STUDIO_FRONTEND_SENTRY_DSN:
+    volumes:
+      - label-studio-data:/label-studio/data
+
+  ai-backend:
+    image: label-studio-ai-backend:${AI_INSTALL:-local}
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+      args:
+        INSTALL: ${AI_INSTALL:-local}
+        TORCH_INDEX: ${TORCH_INDEX:-https://download.pytorch.org/whl/cpu}
+    restart: unless-stopped
+    ports:
+      - "${BIND_ADDRESS:-127.0.0.1}:${AI_BACKEND_PORT:-9090}:9090"
+    env_file:
+      - .env
+    environment:
+      LABEL_STUDIO_URL: ${LABEL_STUDIO_URL:-http://label-studio:8080}
+      LABEL_STUDIO_PUBLIC_URL: http://localhost:${LABEL_STUDIO_PORT:-8080}
+      OLLAMA_BASE_URL: ${OLLAMA_BASE_URL:-http://host.docker.internal:11434/v1}
+    extra_hosts:
+      - host.docker.internal:host-gateway
+    volumes:
+      # The folder rather than models.yaml itself, so that edits made on the host reach the running container.
+      - .:/app/config:ro
+      - ./plugins:/app/plugins:ro
+      - model-cache:/cache
+
+  ollama:
+    image: ollama/ollama:latest
+    profiles: [ollama]
+    restart: unless-stopped
+    volumes:
+      - ollama-models:/root/.ollama
+
+volumes:
+  label-studio-data:
+  model-cache:
+  ollama-models:

@@ -1,0 +1,4 @@
+*
+!backend
+!plugins
+**/__pycache__
